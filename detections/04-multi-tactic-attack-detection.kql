@@ -1,0 +1,23 @@
+// Multi-Tactic Windows Attack Detection mapped to MITRE ATT&CK
+// Covers: Initial Access, Execution, Persistence, Privilege Escalation, and Defense Evasion
+SecurityEvent
+| where EventID in (4624, 4625, 4688, 4720, 4732, 4672, 4719, 1102)
+| extend MitreTactic = case(
+    EventID in (4624, 4625) and LogonType == 10, "Initial Access (T1078 - Valid Accounts / RDP)",
+    EventID == 4688 and CommandLine has_any ("-enc", "-EncodedCommand", "FromBase64String", "powershell"), "Execution (T1059.001 - PowerShell)",
+    EventID == 4720, "Persistence (T1136.001 - Create Local Account)",
+    EventID in (4732, 4672), "Privilege Escalation (T1078 / T1098 - Admin Group & Special Privileges)",
+    EventID in (4719, 1102), "Defense Evasion (T1562.002 / T1070.001 - Audit Policy Change / Log Clear)",
+    ""
+)
+| where isnotempty(MitreTactic)
+| project
+    TimeGenerated,
+    MitreTactic,
+    EventID,
+    Computer,
+    SubjectAccount = SubjectUserName,
+    TargetAccount = TargetUserName,
+    IpAddress,
+    CommandLine,
+    Activity
