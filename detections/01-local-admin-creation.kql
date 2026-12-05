@@ -1,0 +1,10 @@
+// Detects creation of a new local Windows user account (Event ID 4720)
+// MITRE ATT&CK: T1136.001 - Create Account: Local Account
+SecurityEvent
+| where EventID == 4720
+| project
+    TimeGenerated,
+    Computer,
+    SubjectAccount = SubjectUserName,
+    TargetAccount = TargetUserName,
+    Activity
