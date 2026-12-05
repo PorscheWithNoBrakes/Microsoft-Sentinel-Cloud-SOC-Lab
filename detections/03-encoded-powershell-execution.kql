@@ -1,0 +1,13 @@
+// Detects Base64-encoded PowerShell commands commonly used to evade detection
+// MITRE ATT&CK: T1059.001 - Command and Scripting Interpreter: PowerShell
+SecurityEvent
+| where EventID == 4688
+| where Process has_any ("powershell.exe", "pwsh.exe")
+| where CommandLine has_any ("-enc", "-EncodedCommand", "-e ", "FromBase64String")
+| project
+    TimeGenerated,
+    Computer,
+    Account,
+    NewProcessName,
+    CommandLine,
+    ParentProcessName
