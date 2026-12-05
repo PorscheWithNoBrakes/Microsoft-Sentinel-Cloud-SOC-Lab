@@ -1,0 +1,26 @@
+// Detects 5+ failed Windows logons (4625) followed by a successful logon (4624) within 15 minutes
+// MITRE ATT&CK: T1110 - Brute Force
+let timeWindow = 15m;
+let threshold = 5;
+let failedLogons = SecurityEvent
+    | where TimeGenerated > ago(timeWindow)
+    | where EventID == 4625
+    | summarize FailedCount = count(), FirstFailure = min(TimeGenerated), LastFailure = max(TimeGenerated) by Computer, TargetUserName, IpAddress
+    | where FailedCount >= threshold;
+let successLogons = SecurityEvent
+    | where TimeGenerated > ago(timeWindow)
+    | where EventID == 4624
+    | where LogonType in (2, 3, 10)
+    | project SuccessTime = TimeGenerated, Computer, TargetUserName, IpAddress, LogonType;
+failedLogons
+| join kind=inner successLogons on Computer, TargetUserName, IpAddress
+| where SuccessTime > LastFailure
+| project
+    FirstFailure,
+    LastFailure,
+    SuccessTime,
+    Computer,
+    TargetUserName,
+    IpAddress,
+    FailedCount,
+    LogonType
